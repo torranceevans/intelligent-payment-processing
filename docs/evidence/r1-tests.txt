@@ -1,0 +1,52 @@
+Release 1 test extract from local pre-publication verification on 2026-12-29
+Command ./scripts/verify.sh --release R1
+
+dev.ippre.DomainTest
+  PASS exactPositiveCentsOnly
+  PASS onlyAnOpenHoldCanMoveAndDeadlineIsExclusive
+  PASS eligibilityPrecedenceAndExactFunds
+
+dev.ippre.HealthIT
+  PASS strictContract
+  PASS health
+  PASS approvalReplayAndSettle
+  PASS storageFailureIsSanitizedAndRetryable
+  PASS statusAndRiskDeclines
+
+dev.ippre.PaymentsIT
+  PASS explicitExpiry
+  PASS journalAndCompensation
+  PASS simultaneousDuplicates
+  PASS repeatedDeclinesAndPolicyEvidence
+  PASS simultaneousOverspend
+  PASS constraintsAndDiscrepancy
+  PASS settleVersusReverse
+  PASS lateFaultRollsBackEveryWriteAndRetryWorks
+  PASS clockRegressionAndRetry
+  PASS concurrentChangedPayload
+  PASS replayConflictAndRelease
+  PASS concurrentVelocityAcrossTokensAndWindowBoundary
+
+dev.ippre.PolicyTest
+  PASS invalidConfigurationFailsClosed
+  PASS boundariesAndCombinedOrder
+
+dev.ippre.api.BoundaryTest
+  PASS ambiguousKeysNeverReachTheService
+
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.482 s -- in dev.ippre.api.BoundaryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.104 s -- in dev.ippre.PolicyTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.49 s -- in dev.ippre.PaymentsIT
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.986 s -- in dev.ippre.HealthIT
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in dev.ippre.DomainTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  49.864 s
+OSV checked 82 dependencies, 0 findings
+Approval reserved 30000, posted 100000, available 70000
+Replay, conflict, insufficient funds and single release passed
+Restart and settlement replay passed, posted and available 70000
+Risk decline rules-v1/75000/GAMING/60/3/2 ['AMOUNT_LIMIT', 'CATEGORY_BLOCKED']
+Reconciliation returned zero discrepancies
+Mutation detected by DomainTest, Maven exit 1 as expected
+Restored exact-funds test passed, Maven exit 0

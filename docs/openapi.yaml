@@ -1,0 +1,134 @@
+openapi: 3.1.0
+info:
+  title: IPPRE local synthetic payments
+  version: 1.0.0
+  description: All responses carry a fresh X-Correlation-ID UUID. Values are USD cents.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /health:
+    get:
+      responses:
+        '200':
+          description: PostgreSQL responds
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {const: UP}
+        '503': {$ref: '#/components/responses/Error'}
+  /v1/authorizations:
+    post:
+      description: Single synthetic client. Maximum JSON size 1024 bytes. A decline is a successful decision.
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, merchant, cents, currency]
+              properties:
+                token: {$ref: '#/components/schemas/Token'}
+                merchant: {type: string, pattern: '^shop_[a-z]{1,24}$'}
+                cents: {type: integer, minimum: 1, format: int64, description: Plain integer digits only}
+                currency: {const: USD}
+      responses:
+        '200': {$ref: '#/components/responses/Outcome'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /v1/authorizations/{id}/{action}:
+    post:
+      description: Empty body. Explicit expiry from one hour after authorization.
+      parameters:
+        - {$ref: '#/components/parameters/Key'}
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: action, in: path, required: true, schema: {enum: [reverse, settle, expire]}}
+      responses:
+        '200': {$ref: '#/components/responses/Outcome'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /v1/accounts/{token}:
+    get:
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Token'}
+      responses:
+        '200':
+          description: Current balance
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [posted, held, available]
+                properties:
+                  posted: {type: integer, format: int64}
+                  held: {type: integer, format: int64}
+                  available: {type: integer, format: int64}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /v1/reconciliation:
+    get:
+      responses:
+        '200':
+          description: Empty array when consistent
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [account, discrepancy, decision]
+                  properties:
+                    account: {type: integer, format: int64}
+                    discrepancy: {enum: [POSTED, HELD, RESERVATION, POSTING]}
+                    decision: {type: [string, 'null'], format: uuid}
+        '503': {$ref: '#/components/responses/Error'}
+components:
+  parameters:
+    Key:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client request identifier scoped to operation. Reuse with identical input for replay.
+      schema: {type: string, pattern: '^req_[a-z]{1,48}$'}
+  schemas:
+    Token: {type: string, pattern: '^fake_[a-z]{1,32}$'}
+  responses:
+    Outcome:
+      description: Original committed outcome even on replay
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id, state, reason, policy, findings]
+            properties:
+              id: {type: string, format: uuid}
+              state: {enum: [HELD, DECLINED, REVERSED, SETTLED, EXPIRED]}
+              reason: {type: string}
+              policy: {type: string}
+              findings: {type: array, items: {type: string}}
+    Error:
+      description: Rejected input, missing resource, key or state conflict, or processing failure
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [reason]
+            properties:
+              reason:
+                enum: [INVALID_REQUEST, UNKNOWN_ACTION, UNKNOWN_TOKEN, UNKNOWN_MERCHANT, UNKNOWN_DECISION,
+                       KEY_CONFLICT, INVALID_TRANSITION, BODY_TOO_LARGE, PROCESSING_ERROR]
